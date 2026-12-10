@@ -1,5 +1,5 @@
 
-name: Build iOS IPA
+name: Testar Runner macOS
 
 on:
   workflow_dispatch:
@@ -8,33 +8,27 @@ on:
       - main
 
 jobs:
-  build:
-    runs-on: macos-15
-    timeout-minutes: 60
+  test-runner:
+    name: Verificar máquina macOS
+    runs-on: macos-15-intel
+    timeout-minutes: 20
 
     steps:
-      - name: Checkout source
+      - name: Baixar projeto
         uses: actions/checkout@v4
 
-      - name: Select Xcode
+      - name: Verificar macOS
+        run: |
+          echo "Runner iniciado com sucesso"
+          sw_vers
+          uname -m
+
+      - name: Verificar Xcode
         run: |
           xcode-select -p
           xcodebuild -version
 
-      - name: Build unsigned IPA
+      - name: Verificar projeto
         run: |
-          chmod +x build_unsigned.sh
-          ./build_unsigned.sh
-
-      - name: Verify IPA
-        run: |
-          test -f "build/ZeroM$.ipa"
-          unzip -t "build/ZeroM$.ipa"
-
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: Cryptroic-IPA
-          path: 'build/ZeroM$.ipa'
-          if-no-files-found: error
-          retention-days: 7
+          ls -la
+          xcodebuild -list -project ThreeOneOSFive.xcodeproj
