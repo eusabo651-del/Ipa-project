@@ -1,5 +1,4 @@
-
-name: Testar Runner macOS
+name: Build Unsigned IPA
 
 on:
   workflow_dispatch:
@@ -8,27 +7,39 @@ on:
       - main
 
 jobs:
-  test-runner:
-    name: Verificar máquina macOS
+  build:
+    name: Compilar e gerar IPA
     runs-on: macos-15-intel
-    timeout-minutes: 20
+    timeout-minutes: 60
 
     steps:
       - name: Baixar projeto
         uses: actions/checkout@v4
 
-      - name: Verificar macOS
+      - name: Compilar (Archive, sem assinatura)
         run: |
-          echo "Runner iniciado com sucesso"
-          sw_vers
-          uname -m
+          xcodebuild \
+            -project ThreeOneOSFive.xcodeproj \
+            -scheme ThreeOneOSFive \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/ThreeOneOSFive.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            archive
 
-      - name: Verificar Xcode
+      - name: Empacotar IPA
         run: |
-          xcode-select -p
-          xcodebuild -version
+          mkdir -p build/Payload
+          cp -R build/ThreeOneOSFive.xcarchive/Products/Applications/ThreeOneOSFive.app build/Payload/
+          cd build
+          zip -qry ThreeOneOSFive-unsigned.ipa Payload
 
-      - name: Verificar projeto
-        run: |
-          ls -la
-          xcodebuild -list -project ThreeOneOSFive.xcodeproj
+      - name: Upload do IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThreeOneOSFive-unsigned-ipa
+          path: build/ThreeOneOSFive-unsigned.ipa
+          if-no-files-found: error
